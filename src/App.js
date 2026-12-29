@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Link, redirect } from 'react-router-dom';
-import { Layout } from 'antd';
+import { BrowserRouter, Routes, Route, Link, redirect, useSearchParams } from 'react-router-dom';
+import { Button, Layout } from 'antd';
 import Uniqid from 'uniqid';
 import PouchDB from 'pouchdb-browser';
 import Styled from 'styled-components';
@@ -101,8 +101,33 @@ const addLink = (
 
 const PrivateRoute = ({ userLogged, children }) => userLogged ? (children) : redirect('/login');
 
+// The static host serves the cellar at / and /index.html. Keep older /bottle?id= links working too.
+function BottleRoute({ bottles, deleteBootle, legacy = false }) {
+    const [params] = useSearchParams();
+    const id = params.get(legacy ? 'id' : 'bottle');
+    if (!legacy && id === null) return null;
+
+    const bottle = id && pickBottle(bottles)(id);
+    if (!bottle) {
+        return (
+            <p role="status">
+                <Trans i18nKey="bottle.notFound" />
+                {' '}
+                <Link to="/"><Trans i18nKey="cellar" /></Link>
+            </p>
+        );
+    }
+
+    return (
+        <Suspense fallback={<Loading />}>
+            <Bottle bottle={bottle} deleteBootle={deleteBootle} />
+        </Suspense>
+    );
+}
+
 const App = () => {
-    const [db] = useState(new PouchDB('cellar_db'));
+    const [db, setDb] = useState(null);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [bottles, setBottles] = useState([]);
     const [searchByName, setSearchByName] = useState('');
     const [user, setUser] = useState({ name: '' });
@@ -148,28 +173,44 @@ const App = () => {
         return bottles;
     };
 
+    useEffect(() => {
+        async function loadCellar() {
+            try {
+                const database = new PouchDB('cellar_db');
+                const data = await retrieveAll(database);
+                setBottles(data.bottles);
+                setUser(data.user);
+                setDb(database);
+            } catch (error) {
+                console.error('Something went wrong fetching the bottles', error);
+                setLoadFailed(true);
+            }
+        }
+        loadCellar();
+    }, []);
+
+    if (loadFailed) {
+        return (
+            <div role="alert">
+                <p><Trans i18nKey="loadError" /></p>
+                <Button onClick={() => document.location.reload()}><Trans i18nKey="retry" /></Button>
+            </div>
+        );
+    }
+
+    if (!db) return <Loading />;
+
     const mainContent = user.name
         ? (
             <Cellar
-                bottles={search(searchByName).map((bottle) => ({ bottle, title: <Link to={`/bottle?id=${bottle.id}`}>{bottle.name}</Link> }))}
+                bottles={search(searchByName).map((bottle) => ({ bottle, title: <Link to={`/?bottle=${encodeURIComponent(bottle.id)}`}>{bottle.name}</Link> }))}
             />
         )
         : (
             <Login saveUser={saveUser} />
         );
 
-    useEffect(() => {
-        retrieveAll(db)
-            // eslint-disable-next-line no-shadow
-            .then(({ bottles, user }) => {
-                setBottles(bottles);
-                setUser(user);
-            })
-            .catch((error) => {
-                console.error('Something went wrong fetching the bottles', error);
-                setBottles([]);
-            });
-    }, []);
+    const detail = <BottleRoute bottles={bottles} deleteBootle={deleteBootle} />;
 
     return (
         <Area>
@@ -197,14 +238,9 @@ const App = () => {
                     </ListArea>
                     <DetailArea>
                         <Routes>
-                            <Route
-                                path="/bottle"
-                                element={(
-                                    <Suspense fallback={<Loading />}>
-                                        <Bottle find={pickBottle(bottles)} deleteBootle={deleteBootle} />
-                                    </Suspense>
-                                )}
-                            />
+                            <Route path="/" element={detail} />
+                            <Route path="/index.html" element={detail} />
+                            <Route path="/bottle" element={<BottleRoute legacy bottles={bottles} deleteBootle={deleteBootle} />} />
                             <Route
                                 path="/add"
                                 element={(

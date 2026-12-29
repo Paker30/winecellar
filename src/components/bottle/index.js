@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import Styled from 'styled-components';
 import Media from 'styled-media-query';
 import { Rate, Button } from 'antd';
@@ -111,10 +111,8 @@ const MainSection = ({ title, description, value, border = true }) => (
     </DetailContainer>
 );
 
-function Bottle({ find, deleteBootle, t }) {
+function Bottle({ bottle, deleteBootle, t }) {
     const divRef = useRef(null);
-    const query = new URLSearchParams(useLocation().search);
-    const bottle = find(query.get('id'));
     const { name, color, type, year, appellationOfOrigin, price, rate, region, notes, id } = bottle;
 
     useEffect(() => {
