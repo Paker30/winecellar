@@ -2,6 +2,7 @@
     "title": "The cellar of ",
     "cellar": "Cellar",
     "bottle": {
+        "notFound": "This bottle is not in your cellar.",
         "type": {
             "Wine": "Wine",
             "Vermout": "Vermout",
@@ -31,5 +32,7 @@
             "user": "What's your name?"
         }
     },
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "loadError": "Your cellar could not be loaded.",
+    "retry": "Try again"
 }

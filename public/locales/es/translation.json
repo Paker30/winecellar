@@ -2,6 +2,7 @@
     "title": "Los vinos de ",
     "cellar": "Bodega",
     "bottle": {
+        "notFound": "Esta botella no está en tu bodega.",
         "type": {
             "Wine": "Vino",
             "Vermout": "Vermout",
@@ -31,5 +32,7 @@
             "user": "¿Cómo te llamas?"
         }
     },
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "loadError": "No se ha podido cargar tu bodega.",
+    "retry": "Volver a intentarlo"
 }

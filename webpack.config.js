@@ -89,6 +89,7 @@ module.exports = {
     devtool: 'eval-cheap-module-source-map',
     devServer: {
         static: path.resolve(__dirname, 'public'),
+        historyApiFallback: true,
         hot: true
     },
     optimization: {
